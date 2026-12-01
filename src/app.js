@@ -10,8 +10,8 @@ const history = new History(), PREFS = 'ilpix.appearance.v1', uid = () => crypto
 let project = newProject(), ids = [uid()], current = 0, tool = 'pencil', color = '#6b5cdb', brush = 8;
 let selection = null, gesture = null, undoScope = null, zoom = null, hover = null, saveTimer, saveWarning = false, drawRAF = 0, loading = true, busy = false;
 let playing = false, playIndex = 0, startIndex = 0, startTime = 0, animationRAF = 0, lastDrawn = -1, confirmAction = null, clipboard = null;
-let appearance = {theme: 'light'};
-try { const p = JSON.parse(localStorage.getItem(PREFS)); if (['light', 'dark'].includes(p?.theme)) appearance.theme = p.theme; } catch {}
+let appearance = {theme: 'light', accentColor: '#536de5'};
+try { const p = JSON.parse(localStorage.getItem(PREFS)); if (['light', 'dark'].includes(p?.theme)) appearance.theme = p.theme; if (/^#[0-9a-f]{6}$/i.test(p?.accentColor)) appearance.accentColor = p.accentColor; } catch {}
 
 function makeWorker() {
   const worker = new Worker(new URL('./worker.js', import.meta.url), {type: 'module'}), pending = new Map(); let seq = 0;
@@ -38,11 +38,19 @@ $('confirm-cancel').onclick = () => { confirmAction = null; $('confirm-dialog').
 $('confirm-accept').onclick = () => { const action = confirmAction; confirmAction = null; $('confirm-dialog').close(); action?.(); };
 $('confirm-dialog').addEventListener('cancel', () => { confirmAction = null; });
 function applyAppearance() {
-  document.documentElement.dataset.theme = appearance.theme;
+  const root = document.documentElement, accent = appearance.accentColor;
+  root.dataset.theme = appearance.theme;
+  root.style.setProperty('--accent', accent);
+  root.style.setProperty('--accent-hover', `color-mix(in srgb, ${accent} 88%, ${appearance.theme === 'dark' ? '#fff' : '#000'})`);
+  root.style.setProperty('--accent-soft', `color-mix(in srgb, ${accent} 18%, var(--panel))`);
+  const rgb = [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16));
+  root.style.setProperty('--button-text', rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114 > 145 ? '#171b20' : '#fff');
+  document.querySelectorAll('.page-accent-input').forEach(input => { input.value = accent; input.parentElement.style.background = accent; });
   document.querySelectorAll('.theme-toggle').forEach(b => { const dark = appearance.theme === 'dark'; b.innerHTML = icon(dark ? 'sun' : 'moon'); b.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему'); b.title = dark ? 'Светлая тема' : 'Тёмная тема'; });
   try { localStorage.setItem(PREFS, JSON.stringify(appearance)); } catch {} drawOverlay();
 }
 document.querySelectorAll('.theme-toggle').forEach(b => b.onclick = () => { appearance.theme = appearance.theme === 'dark' ? 'light' : 'dark'; applyAppearance(); });
+document.querySelectorAll('.page-accent-input').forEach(input => input.oninput = () => { appearance.accentColor = input.value; applyAppearance(); });
 
 function record(before, scope = null) { frame().seal(); const recorded = history.record(before, capture(), scope); render(); if (recorded) scheduleSave(); }
 function scheduleSave() { clearTimeout(saveTimer); $('save-status').textContent = 'Сохраняем'; saveTimer = setTimeout(save, 250); }
