@@ -45,7 +45,7 @@ function applyAppearance() {
   root.style.setProperty('--accent-soft', `color-mix(in srgb, ${accent} 18%, var(--panel))`);
   const rgb = [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16));
   root.style.setProperty('--button-text', rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114 > 145 ? '#171b20' : '#fff');
-  document.querySelectorAll('.page-accent-input').forEach(input => { input.value = accent; input.parentElement.style.background = accent; });
+  document.querySelectorAll('.page-accent-input').forEach(input => { input.value = accent; input.parentElement.style.setProperty('--page-accent', accent); });
   document.querySelectorAll('.theme-toggle').forEach(b => { const dark = appearance.theme === 'dark'; b.innerHTML = icon(dark ? 'sun' : 'moon'); b.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему'); b.title = dark ? 'Светлая тема' : 'Тёмная тема'; });
   try { localStorage.setItem(PREFS, JSON.stringify(appearance)); } catch {} drawOverlay();
 }

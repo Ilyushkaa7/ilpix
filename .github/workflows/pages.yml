@@ -24,9 +24,12 @@ jobs:
       - run: npm test
       - uses: actions/configure-pages@v5
       - run: |
-          mkdir -p _site
-          cp index.html style.css favicon.svg .nojekyll _site/
-          cp -r src _site/
+          mkdir -p "_site/releases/${GITHUB_SHA}" _site/src
+          cp index.html .nojekyll _site/
+          cp style.css favicon.svg "_site/releases/${GITHUB_SHA}/"
+          cp -r src "_site/releases/${GITHUB_SHA}/"
+          cp -r src/icons _site/src/
+          sed -i "s|./style.css|./releases/${GITHUB_SHA}/style.css|g; s|./src/app.js|./releases/${GITHUB_SHA}/src/app.js|g; s|./favicon.svg|./releases/${GITHUB_SHA}/favicon.svg|g" _site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
