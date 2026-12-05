@@ -135,7 +135,7 @@ function finishGesture() {
 canvas.addEventListener('pointerup', finishGesture); canvas.addEventListener('lostpointercapture', finishGesture);
 canvas.addEventListener('pointercancel', () => { if (!gesture) return; const g = gesture; gesture = null; if (g.before) project.frames[current] = g.before.project.frames[current]; if (g.kind === 'move') selection = g.originalSelection; render(); });
 
-function addFrame(duplicate) { if (busy || loading) return; finishGesture(); clearSelection(); if (project.frames.length >= MAX_FRAMES) { message('Уже 500 кадров', 'Сохрани анимацию и начни следующую.'); return; } const before = capture(); const next = duplicate ? frame().clone() : new Raster(project.width); if (duplicate && rotationBases.has(frame())) rotationBases.set(next, rotationBases.get(frame())); project.frames.splice(current + 1, 0, next); ids.splice(current + 1, 0, uid()); current++; record(before); thumbnails.get(ids[current])?.button.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
+function addFrame(duplicate) { if (busy || loading) return; finishGesture(); clearSelection(); if (project.frames.length >= MAX_FRAMES) { message('Уже 1500 кадров', 'Сохрани анимацию и начни следующую.'); return; } const before = capture(); const next = duplicate ? frame().clone() : new Raster(project.width); if (duplicate && rotationBases.has(frame())) rotationBases.set(next, rotationBases.get(frame())); project.frames.splice(current + 1, 0, next); ids.splice(current + 1, 0, uid()); current++; record(before); thumbnails.get(ids[current])?.button.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
 $('add-frame').onclick = () => addFrame(false); $('duplicate').onclick = () => addFrame(true);
 $('delete-frame').onclick = () => { if (busy || loading) return; finishGesture(); clearSelection(); const before = capture(); if (project.frames.length === 1) { project.frames[0] = new Raster(project.width); record(before, ids[0]); } else { project.frames.splice(current, 1); ids.splice(current, 1); current = Math.min(current, project.frames.length - 1); record(before); } };
 let drag = null, suppressFrameClick = false;
@@ -147,7 +147,7 @@ function endFrameDrag() { const d = cleanDrag(); if (!d) return; if (d.active &&
 function cancelFrameDrag() { cleanDrag(); renderFrames(); }
 
 $('copy-next').onclick = () => {
-  if (busy) return; finishGesture(); if (!selection) return; const isNew = current === project.frames.length - 1; if (isNew && project.frames.length >= MAX_FRAMES) { message('Уже 500 кадров', 'Сохрани анимацию и начни следующую.'); return; }
+  if (busy) return; finishGesture(); if (!selection) return; const isNew = current === project.frames.length - 1; if (isNew && project.frames.length >= MAX_FRAMES) { message('Уже 1500 кадров', 'Сохрани анимацию и начни следующую.'); return; }
   const before = capture(), s = selection; if (isNew) { project.frames.push(frame().clone()); ids.push(uid()); } current++;
   const original = frame(); let base = original;
   // Only remove the old object when the target is an exact clone of its source.
