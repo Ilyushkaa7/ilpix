@@ -2,7 +2,7 @@ import {Raster, rgba, hex, TILE_PIXELS} from './raster.js';
 export const SIZES = [32, 64, 128, 256, 512, 1024];
 export const RATES = [6, 12, 24, 30, 60, 120];
 export const DEFAULT_SIZE = 1024;
-export const MAX_FRAMES = 500;
+export const MAX_FRAMES = 1500;
 export function newProject(size = DEFAULT_SIZE) { return {format: 'ilpix', version: 2, width: size, height: size, name: 'Моя анимация', fps: 12, frames: [new Raster(size)]}; }
 export function projectWire(p) { return {...p, frames: p.frames.map(f => ({width: f.width, height: f.height, tiles: [...f.tiles]}))}; }
 export function packProject(p) {
