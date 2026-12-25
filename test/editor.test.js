@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Raster, rgba, hex} from '../src/raster.js';
 import {newProject, packProject, unpackProject, brushPixels, projectWire, fromProjectWire} from '../src/model.js';
-import {line, fill, shape, selectObject, extract, eraseRegion, paste, rotateFrame, resizeFrame} from '../src/core.js';
+import {line, fill, shape, selectObject, extract, eraseRegion, paste, rotateFrame, rotatePart, resizeFrame} from '../src/core.js';
+import {ensureLayers, syncFrame, syncAllFrames, insertLayerFrame} from '../src/layers.js';
 import {History} from '../src/history.js';
 import {encodeGif} from '../src/gif.js';
 const red = rgba('#ff0000'), green = rgba('#00ff00'), blue = rgba('#0000ff');
 const create = () => ({project: {...newProject(64), frames: [new Raster(64), new Raster(64)]}, ids: ['a', 'b'], current: 'a'});
 const snapshot = s => ({...s, project: {...s.project, frames: s.project.frames.slice()}, ids: s.ids.slice()});
 function paint(s, h, id, x, y, color) { const before = snapshot(s), i = s.ids.indexOf(id); s.project.frames[i] = s.project.frames[i].clone(); s.project.frames[i].set(x, y, color); s.project.frames[i].seal(); s.current = id; h.record(before, s, id); }
-test('default size, displayed brush sizes and color conversion', () => { const p = newProject(); assert.equal(p.width, 1024); assert.equal(p.frames[0].tiles.size, 0); assert.equal(brushPixels(8, 1024), 16); assert.equal(brushPixels(16, 1024), 128); assert.equal(hex(red), '#ff0000'); assert.equal(hex(rgba('#ffffff')), '#ffffff'); assert.equal(rgba(null), 0); });
+test('default size, displayed brush sizes and color conversion', () => { const p = newProject(); assert.equal(p.width, 1024); assert.equal(p.frames[0].tiles.size, 0); assert.equal(brushPixels(1, 1024), 1); assert.equal(brushPixels(8, 1024), 8); assert.equal(brushPixels(16, 1024), 16); assert.equal(hex(red), '#ff0000'); assert.equal(hex(rgba('#ffffff')), '#ffffff'); assert.equal(rgba(null), 0); });
 test('copy-on-write frames and tiles stay independent', () => { const a = new Raster(1024); a.set(40, 40, red); a.seal(); const b = a.clone(); assert.equal(a.tiles.get(33), b.tiles.get(33)); b.set(40, 40, green); b.set(100, 100, blue); b.seal(); assert.equal(a.get(40, 40), red); assert.equal(b.get(40, 40), green); assert.equal(a.get(100, 100), 0); assert.equal(b.tiles.size, 2); });
 test('local history, global history and redo are independent', () => {
  const h = new History(), s = create(); paint(s, h, 'a', 0, 0, red); paint(s, h, 'b', 0, 0, green); paint(s, h, 'a', 1, 0, blue);
@@ -45,3 +46,44 @@ function decodeGif(chunks) {
 }
 test('GIF 1024² round-trip retains transparency and pixels on every frame', () => { const p = newProject(); p.frames[0].set(30, 40, red); const second = new Raster(1024); second.set(50, 60, green); const result = decodeGif(encodeGif([p.frames[0], second], 12)); assert.equal(result.width, 1024); assert.equal(result.frames.length, 2); assert.equal(result.frames[0][40 * 1024 + 30], 1); assert.equal(result.frames[1][60 * 1024 + 50], 2); assert.equal(result.frames[1][40 * 1024 + 30], 0); assert.ok(result.bytes.length < 10000); });
 test('GIF LZW survives dictionary growth, resets and data-block boundaries', () => { const f = new Raster(128); let seed = 7; const palette = Array.from({length: 250}, (_, i) => rgba('#' + (i * 60001 & 0xffffff).toString(16).padStart(6, '0'))); for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; f.set(x, y, palette[seed % 250]); } const decoded = decodeGif(encodeGif([f], 24)); f.forEach((v, x, y) => { const index = decoded.frames[0][y * 128 + x], rgb = decoded.palette.subarray(index * 3, index * 3 + 3); assert.equal(rgba('#' + rgb.toString('hex')), v); }); });
+
+test('shared background survives object motion on separate layer and across new frames', () => {
+  const p = ensureLayers(newProject(32)), background = p.layers[0], drawing = p.layers[1];
+  const bg = background.frames[0].clone(); bg.set(4, 5, blue); background.frames[0] = bg.seal();
+  const fg = drawing.frames[0].clone(); fg.set(4, 5, red); drawing.frames[0] = fg.seal();
+  syncAllFrames(p); assert.equal(p.frames[0].get(4, 5), red);
+  const moved = new Raster(32); moved.set(10, 5, red); drawing.frames[0] = moved.seal();
+  syncFrame(p, 0); assert.equal(p.frames[0].get(4, 5), blue);
+  assert.equal(p.frames[0].get(10, 5), red);
+  insertLayerFrame(p, 0, false);
+  assert.equal(p.frames[1].get(4, 5), blue);
+  assert.equal(p.frames[1].get(10, 5), 0);
+});
+test('compressed project preserves editable layers and shared background', () => {
+  const p = ensureLayers(newProject(32));
+  const bg = p.layers[0].frames[0].clone(); bg.set(2, 2, green); p.layers[0].frames[0] = bg.seal();
+  const fg = p.layers[1].frames[0].clone(); fg.set(5, 5, red); p.layers[1].frames[0] = fg.seal();
+  syncAllFrames(p);
+  const round = unpackProject(packProject(p));
+  assert.equal(round.layers.length, 2);
+  assert.equal(round.layers[0].shared, true);
+  assert.equal(round.layers[0].frames[0].get(2, 2), green);
+  assert.equal(round.layers[1].frames[0].get(5, 5), red);
+  assert.equal(round.frames[0].get(2, 2), green);
+});
+test('individual rotation does not rotate unrelated background art', () => {
+  const f = new Raster(32, 16); f.set(27, 8, red);
+  const rotated = rotatePart(f, 90);
+  assert.equal(f.get(27, 8), red);
+  assert.ok(rotated.width >= 16 && rotated.width <= 17);
+  assert.ok(rotated.height >= 32 && rotated.height <= 33);
+});
+test('large animations are not rejected by the old 32768-tile import cap', () => {
+  const f = new Raster(1024);
+  for (let y = 0; y < 1024; y += 32) for (let x = 0; x < 1024; x += 32) f.set(x, y, red);
+  f.seal();
+  const p = newProject(); p.frames = Array.from({length: 34}, () => f);
+  const restored = unpackProject(packProject(p));
+  assert.equal(restored.frames.length, 34);
+  assert.equal(restored.frames[33].get(992, 992), red);
+});

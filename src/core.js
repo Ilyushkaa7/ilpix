@@ -85,3 +85,22 @@ export function rotateFrame(frame, degrees) {
   for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) { const dx = x - cx, dy = y - cy, sx = Math.round(cos * dx + sin * dy + cx), sy = Math.round(-sin * dx + cos * dy + cy); const v = frame.get(sx, sy); if (v) out.set(x, y, v); }
   return out.seal();
 }
+
+// Rotation of an individual selected object. Expands the bounding box to fit
+// the rotated art instead of rotating the background or the whole frame.
+export function rotatePart(part, degrees) {
+  const angle = degrees * Math.PI / 180, co = Math.cos(angle), si = Math.sin(angle);
+  const w = Math.max(1, Math.ceil(Math.abs(part.width * co) + Math.abs(part.height * si) - 1e-8));
+  const h = Math.max(1, Math.ceil(Math.abs(part.height * co) + Math.abs(part.width * si) - 1e-8));
+  const out = new Raster(w, h);
+  const sx0 = (part.width - 1) / 2, sy0 = (part.height - 1) / 2;
+  const dx0 = (w - 1) / 2, dy0 = (h - 1) / 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = x - dx0, dy = y - dy0;
+    const sx = Math.round(co * dx + si * dy + sx0);
+    const sy = Math.round(-si * dx + co * dy + sy0);
+    const value = part.get(sx, sy);
+    if (value) out.set(x, y, value);
+  }
+  return out.seal();
+}

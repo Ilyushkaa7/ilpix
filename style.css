@@ -10,3 +10,22 @@ main{grid-template-columns:240px minmax(320px,1fr) 270px}.tools{padding:16px}.to
 .rotation-panel{display:flex;gap:12px}.rotation-panel button{flex:1;min-width:0;font-size:18px}.clockwise-icon{transform:scaleX(-1)}
 
  .page-accent{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:8px 12px;flex-shrink:0;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}.page-accent::before{content:'';width:24px;height:24px;flex-shrink:0;border-radius:50%;background:var(--page-accent,#536de5);box-shadow:inset 0 0 0 1px #8884}.page-accent:focus-within{outline:2px solid var(--accent);outline-offset:2px}.page-accent span{pointer-events:none}.page-accent input[type=color]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}@media(max-width:660px){.page-accent{font-size:12px;padding:7px;gap:6px}.page-accent::before{width:20px;height:20px}}
+
+/* Layer editor: compact and usable on phones and desktops. */
+.layers-panel{padding:14px;min-width:0}
+.layers-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.layers-heading h2{margin:0;font-size:19px}
+.layers-heading button{min-height:36px;padding:7px 10px;font-size:13px}
+.layers-list{display:flex;flex-direction:column-reverse;gap:5px;max-height:250px;overflow-y:auto}
+.layer-row{display:flex;align-items:center;gap:4px;padding:5px 6px;border:1px solid var(--border);border-radius:8px;min-width:0}
+.layer-row.active{border-color:var(--accent);background:var(--accent-soft)}
+.layer-row button{min-height:30px;padding:4px 5px;font-size:12px;border:0;background:transparent;flex-shrink:0}
+.layer-row button:focus-visible{outline:2px solid var(--accent)}
+.layer-row .layer-select{flex:1;min-width:0;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.layer-row .layer-select[aria-pressed=true]{color:var(--accent)}
+.layer-row button.off{opacity:.42}
+.layers-actions{display:flex;gap:5px;margin-top:8px}
+.layers-actions button{flex:1;min-width:0;min-height:34px;padding:5px;font-size:12px}
+.layers-tip{font-size:12px;line-height:1.45;color:var(--muted);margin:10px 0 0}
+@media(max-width:1050px){.right-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.layers-panel{grid-column:1/-1}}
+@media(max-width:660px){.right-sidebar{grid-template-columns:1fr}.layers-panel{grid-column:auto}}
